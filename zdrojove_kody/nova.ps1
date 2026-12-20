@@ -7,7 +7,7 @@ try { New-Item -ItemType Directory -Force $script:logDir | Out-Null } catch {}
 $script:logFile = Join-Path $script:logDir 'runtime.log'
 function Write-Log($m) { try { Add-Content -Path $script:logFile -Value ('{0} {1}' -f (Get-Date -Format 's'), $m) -Encoding UTF8 } catch {} }
 try { Set-Content -Path $script:logFile -Value '' -Encoding UTF8 } catch {}
-Write-Log 'start v4'
+Write-Log 'start 0.5'
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -522,7 +522,7 @@ $script:cfg = @{ runtime_dir = ''; game_exe = ''; preset = 'stable'; resolution 
     skip_pipelines = $false; low_vram = $true; light_effects = $true; use_run_pascal = $false; safe_mode = $false
     extra_env = ''; panel_scale = '125%'; overlay_theme = ''
     close_after = $false; fg_mode = $false; adaptive_mip = $false; workers = $false; keep_pipes = $false; becores = $false
-    disk_cache = 'Auto (8 GB)'; gpu_pref = $true; vram_custom = $false; vram_gb = 0; ram_custom = $false; ram_gb = 0; tex_boost = $false; fast_start = $false; prio_high = $false; shadows_far = $false; cache_dir = ''; hitch_log = $false; lang = '' }
+    disk_cache = 'Auto (8 GB)'; gpu_pref = $true; vram_custom = $false; vram_gb = 0; ram_custom = $false; ram_gb = 0; tex_boost = $false; fast_start = $false; prio_high = $false; shadows_far = $false; render_scale = ''; cache_dir = ''; hitch_log = $false; lang = '' }
 if (Test-Path $script:cfgFile) {
     try {
         $jj = Get-Content $script:cfgFile -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -675,6 +675,14 @@ function Get-Checks {
     }
     $lv = 'bad'; if ([double]$h.ram -ge 15.5) { $lv = 'ok' } elseif ([double]$h.ram -ge 11) { $lv = 'warn' }
     $r += , @((T 'RAM min. 16 GB (doporučeno)'), $lv, "$($h.ram) GB")
+    if ($null -eq $script:commitGB) {
+        try { $os = Get-CimInstance Win32_OperatingSystem; $script:commitGB = [math]::Round([double]$os.TotalVirtualMemorySize / 1048576, 1) } catch { $script:commitGB = 0 }
+    }
+    if ([double]$script:commitGB -gt 0) {
+        $lv = 'warn'; $dd = (T 'Malá virtuální paměť: kompilace pipeline pak zpomaluje nebo se zasekne. Zvětši pagefile na SSD (Opravy, krok 6).')
+        if ([double]$script:commitGB -ge 28) { $lv = 'ok'; $dd = '' }
+        $r += , @((T 'Virtuální paměť (RAM + pagefile) min. 28 GB'), $lv, ("$($script:commitGB) GB " + $dd).Trim())
+    }
     return $r
 }
 function Get-Verdict {
@@ -685,10 +693,11 @@ function Get-Verdict {
 }
 
 $script:presets = [ordered]@{
-    stable  = @{ n = 'Stabilní 720p'; d = '1280x720, 30 FPS. Bezpečné nastavení pro GTX 1060.'; resolution = '1280x720'; frame_rate = '30'; lighting_profile = $true; skip_pipelines = $false; low_vram = $true; light_effects = $true; safe_mode = $false; fg_mode = $false }
-    fg60    = @{ n = 'Plynulé 60 FPS'; d = 'Render 20 FPS + frame generation 3x (nastav v F10 nebo níže).'; resolution = '1280x720'; frame_rate = '20'; lighting_profile = $true; skip_pipelines = $false; low_vram = $true; light_effects = $true; safe_mode = $false; fg_mode = $true }
-    quality = @{ n = 'Kvalita 1080p'; d = '1920x1080, 30 FPS. Pro silnější karty (8 GB+).'; resolution = '1920x1080'; frame_rate = '30'; lighting_profile = $true; skip_pipelines = $false; low_vram = $false; light_effects = $false; safe_mode = $false; fg_mode = $false }
-    safe    = @{ n = 'Čistý start'; d = 'Žádné úpravy. Pro hledání potíží (jen hlavy / menu).'; resolution = '1280x720'; frame_rate = '30'; safe_mode = $true; fg_mode = $false }
+    stable  = @{ n = 'Stabilní 720p'; d = '1280x720, 30 FPS. Bezpečné nastavení pro GTX 1060.'; resolution = '1280x720'; frame_rate = '30'; lighting_profile = $true; skip_pipelines = $false; low_vram = $true; light_effects = $true; safe_mode = $false; fg_mode = $false; shadows_far = $false; render_scale = '' }
+    fg60    = @{ n = 'Plynulé 60 FPS'; d = 'Render 20 FPS + frame generation 3x (nastav v F10 nebo níže).'; resolution = '1280x720'; frame_rate = '20'; lighting_profile = $true; skip_pipelines = $false; low_vram = $true; light_effects = $true; safe_mode = $false; fg_mode = $true; shadows_far = $false; render_scale = '' }
+    quality = @{ n = 'Vyvážený 1080p'; d = 'Výstup 1920x1080, render 0.5. Menší zátěž než 720p; jen s vypnutým upscalerem.'; resolution = '1920x1080'; frame_rate = '30'; lighting_profile = $true; skip_pipelines = $false; low_vram = $true; light_effects = $true; safe_mode = $false; fg_mode = $false; shadows_far = $false; render_scale = '0.5' }
+    safe    = @{ n = 'Čistý start'; d = 'Žádné úpravy. Pro hledání potíží (jen hlavy / menu).'; resolution = '1280x720'; frame_rate = '30'; safe_mode = $true; fg_mode = $false; shadows_far = $false; render_scale = '' }
+    fps     = @{ n = 'Maximum FPS'; d = '720p, render 0.5, bez efektů a stínů v dálce + frame generation 3x (zobrazí ~3x víc snímků).'; resolution = '1280x720'; frame_rate = '20'; lighting_profile = $true; skip_pipelines = $false; low_vram = $true; light_effects = $true; safe_mode = $false; fg_mode = $true; shadows_far = $true; render_scale = '0.5' }
 }
 
 # ---------------- UI pomocne funkce ----------------
@@ -697,6 +706,9 @@ if (-not $script:cfg.ContainsKey('cfg_ver') -or [int]$script:cfg.cfg_ver -lt 11)
     $script:cfg.shadows_far = $false; $script:cfg.ram_custom = $false
     if ([string]$script:cfg.disk_cache -eq '32 GB') { $script:cfg.disk_cache = 'Auto (8 GB)' }
     $script:cfg.cfg_ver = 11
+}
+if ([string]$script:cfg.resolution -in @('1280x800', '1680x1050')) { $script:cfg.resolution = '1920x1080'; if (-not [string]$script:cfg.render_scale -or [string]$script:cfg.render_scale -eq 'Auto') { $script:cfg.render_scale = '0.9' } }
+if ([string]$script:cfg.resolution -in @('1600x900', '960x540')) { $script:cfg.resolution = '1280x720'
 }
 # ---------------- Preklad ----------------
 $script:EN = New-Object System.Collections.Hashtable ([System.StringComparer]::Ordinal)
@@ -933,6 +945,19 @@ $script:EN['Nahrání savů selhalo: '] = 'Importing saves failed: '
 $script:EN['Uložit zálohu savů'] = 'Save the saves backup'
 $script:EN['Záloha uložena: '] = 'Backup saved: '
 $script:EN['Záloha selhala: '] = 'Backup failed: '
+$script:EN['5. Profil NVIDIA (jednou, vyžaduje správce): log hlásí chybějící nastavení shader heap'] = '5. NVIDIA profile (once, needs administrator): the log reports a missing shader heap setting'
+$script:EN['Spustit configure.cmd'] = 'Run configure.cmd'
+$script:EN['configure.cmd nenalezen ve složce PascalVODKA.'] = 'configure.cmd was not found in the PascalVODKA folder.'
+$script:EN['configure.cmd běží v samostatném okně. Potvrď výzvu správce a po skončení hru restartuj.'] = 'configure.cmd is running in a separate window. Confirm the administrator prompt and restart the game when it finishes.'
+$script:EN['Maximum FPS'] = 'Maximum FPS'
+$script:EN['720p, render 0.5, bez efektů a stínů v dálce + frame generation 3x (zobrazí ~3x víc snímků).'] = '720p, render 0.5, no effects or distant shadows + frame generation 3x (shows ~3x more frames).'
+$script:EN['Škálování vykreslování (LARP_RENDER_SCALE, jen s vypnutým upscalerem)'] = 'Render scaling (LARP_RENDER_SCALE, only with the upscaler off)'
+$script:EN['Vyvážený 1080p'] = 'Balanced 1080p'
+$script:EN['Výstup 1920x1080, render 0.5. Menší zátěž než 720p; jen s vypnutým upscalerem.'] = 'Output 1920x1080, render 0.5. Lower load than 720p; only with the upscaler off.'
+$script:EN['Malá virtuální paměť: kompilace pipeline pak zpomaluje nebo se zasekne. Zvětši pagefile na SSD (Opravy, krok 6).'] = 'Low virtual memory: pipeline compilation then slows down or stalls. Increase the pagefile on an SSD (Fixes, step 6).'
+$script:EN['Virtuální paměť (RAM + pagefile) min. 28 GB'] = 'Virtual memory (RAM + pagefile) min. 28 GB'
+$script:EN['6. Málo RAM nebo černá obrazovka při načítání? Zvětši pagefile (virtuální paměť) na SSD'] = '6. Low RAM or a black screen while loading? Increase the pagefile (virtual memory) on an SSD'
+$script:EN['Otevřít virtuální paměť'] = 'Open virtual memory'
 if (-not $script:cfg.ContainsKey('lang') -or -not $script:cfg.lang) {
     $script:cfg.lang = 'cs'
     try { if ([System.Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName -ne 'cs') { $script:cfg.lang = 'en' } } catch {}
@@ -1090,11 +1115,36 @@ try {
     $form.Text = 'Nova Launcher by Noxx'; $form.ClientSize = New-Object System.Drawing.Size(1180, 780)
     $form.StartPosition = 'CenterScreen'; $form.BackColor = $script:Col.bg; $form.FormBorderStyle = 'FixedSingle'; $form.MaximizeBox = $false
     $form.Font = New-Object System.Drawing.Font('Segoe UI', 9.5)
+    function Load-Img($name) {
+        try {
+            $f = Join-Path $PSScriptRoot $name
+            if (-not (Test-Path $f)) { return $null }
+            $ms = New-Object System.IO.MemoryStream (, [System.IO.File]::ReadAllBytes($f))
+            $im = [System.Drawing.Image]::FromStream($ms)
+            return (New-Object System.Drawing.Bitmap $im)
+        } catch { Write-Log ('img ' + $name + ': ' + $_.Exception.Message); return $null }
+    }
+    function Add-Pic($parent, $img, $x, $y, $w, $h) {
+        $pb = New-Object System.Windows.Forms.PictureBox
+        $pb.Image = $img; $pb.SizeMode = 'Zoom'; $pb.BackColor = [System.Drawing.Color]::Transparent
+        $pb.Location = New-Object System.Drawing.Point($x, $y); $pb.Size = New-Object System.Drawing.Size($w, $h)
+        $parent.Controls.Add($pb); $pb.BringToFront()
+        return $pb
+    }
+    $script:iconImg = Load-Img 'icon.png'
+    $script:logoImg = Load-Img 'logo.png'
+    if ($script:iconImg) {
+        try {
+            $th = New-Object System.Drawing.Bitmap $script:iconImg, 64, 64
+            $form.Icon = [System.Drawing.Icon]::FromHandle($th.GetHicon())
+        } catch { Write-Log ('form icon: ' + $_.Exception.Message) }
+    }
 
     # --- horni lista ---
-    $hdrLogo = New-Card $form 18 10 40 40 (Hex '#5b2bd1') (Hex '#a855f7') 0 12
+    $hdrLogo = New-Card $form 18 10 40 40 (Hex '#060a1c') (Hex '#0b1c44') 0 12
     $hl = New-Lbl $hdrLogo 'N' 0 0 15 ([System.Drawing.Color]::White) $true 40 40
     $hl.TextAlign = 'MiddleCenter'
+    if ($script:iconImg) { $hl.Visible = $false; [void](Add-Pic $hdrLogo $script:iconImg 4 4 32 32) }
     [void](New-Lbl $form 'NOVA' 70 8 13 $script:Col.text $true 0 0)
     [void](New-Lbl $form 'launcher by Noxx' 71 30 8.5 $script:Col.muted $false 0 0)
     $script:btnProfile = New-Btn $form 'Profil' 790 12 210 34 0 { Show-Page 'gfx' } 17 $null
@@ -1117,7 +1167,7 @@ try {
     }
     $script:infoCard = New-Card $script:sidebarCard 12 536 208 154 (Hex '#1a1432') $null 0 14
     [void](New-Lbl $script:infoCard 'Sestavení' 14 12 8.5 $script:Col.muted $false 0 0)
-    [void](New-Lbl $script:infoCard 'Nova v4' 100 12 8.5 $script:Col.text $true 0 0)
+    [void](New-Lbl $script:infoCard 'Nova 0.5' 100 12 8.5 $script:Col.text $true 0 0)
     [void](New-Lbl $script:infoCard 'Profil' 14 34 8.5 $script:Col.muted $false 0 0)
     $script:sProfile = New-Lbl $script:infoCard '-' 100 34 8.5 $script:Col.text $true 100 18
     $script:sGpu = New-Lbl $script:infoCard 'detekuji...' 14 66 8.5 $script:Col.text $true 182 36
@@ -1139,10 +1189,11 @@ try {
         [void](New-Btn $script:hero 'Změnit obrázek' 546 14 160 30 0 { Pick-Hero } 15)
         [void](New-Btn $script:hero 'Výchozí' 716 14 150 30 0 { Clear-Hero } 15)
     }
-    $logo = New-Card $script:hero 30 40 116 116 (Hex '#4a22b8') (Hex '#c084fc') 0 30
+    $logo = New-Card $script:hero 30 40 116 116 (Hex '#060a1c') (Hex '#0b1c44') 0 30
     if ($script:fancy) { $logo.Edge = [System.Drawing.Color]::FromArgb(140, 255, 255, 255) }
     $ln = New-Lbl $logo 'N' 0 0 48 ([System.Drawing.Color]::White) $true 116 116
     $ln.TextAlign = 'MiddleCenter'
+    if ($script:logoImg) { $ln.Visible = $false; [void](Add-Pic $logo $script:logoImg 8 8 100 100) }
     [void](New-Lbl $script:hero 'PASCALVODKA FRONT-END' 172 44 9 (Hex '#c4a7ff') $true 0 0)
     [void](New-Lbl $script:hero 'Nova Edition' 170 62 38 $script:Col.text $true 0 0)
     $script:heroSub = New-Lbl $script:hero '-' 176 126 10.5 (Hex '#b6bfd6') $false 520 24
@@ -1187,18 +1238,20 @@ try {
     $px = 16
     foreach ($pk in @($script:presets.Keys)) {
         $pr = $script:presets[$pk]
-        $pb = New-Btn $pc $pr.n $px 42 202 40 0 { param($sender, $e) Apply-Preset ([string]$sender.Tag) } 10
+        $pb = New-Btn $pc $pr.n $px 42 164 40 0 { param($sender, $e) Apply-Preset ([string]$sender.Tag) } 10
         $pb.Tag = [string]$pk
         $script:presetBtns[$pk] = $pb
-        [void](New-Lbl $pc $pr.d ($px + 2) 90 8.5 $script:Col.muted $false 198 56)
-        $px += 214
+        [void](New-Lbl $pc $pr.d ($px + 2) 90 8.5 $script:Col.muted $false 160 60)
+        $px += 172
     }
     $mc = New-Card $pg 4 176 880 196 $null $null 0 16
     [void](New-Lbl $mc 'OBRAZ' 20 14 8.5 $script:Col.cyan $true 0 0)
     [void](New-Lbl $mc 'Výstupní rozlišení' 20 40 8.5 $script:Col.muted $false 0 0)
-    [void](New-Combo $mc 20 62 410 @('960x540', '1280x720', '1600x900', '1920x1080', '2560x1440') 'resolution')
-    [void](New-Lbl $mc 'Cílový reálný FPS' 450 40 8.5 $script:Col.muted $false 0 0)
-    [void](New-Combo $mc 450 62 410 @('20', '24', '30', '40', '60') 'frame_rate')
+    [void](New-Combo $mc 20 62 270 @('1280x720', '1920x1080', '2560x1440') 'resolution')
+    [void](New-Lbl $mc 'Cílový reálný FPS' 308 40 8.5 $script:Col.muted $false 0 0)
+    [void](New-Combo $mc 308 62 270 @('20', '24', '30', '40', '60') 'frame_rate')
+    [void](New-Lbl $mc 'Škálování vykreslování (LARP_RENDER_SCALE, jen s vypnutým upscalerem)' 596 40 8.5 $script:Col.muted $false 0 0)
+    [void](New-Combo $mc 596 62 264 @('Auto', '1/1', '0.9', '2/3', '0.5') 'render_scale')
     [void](New-Lbl $mc 'Velikost FPS panelu (klávesa F9 ve hře)' 20 104 8.5 $script:Col.muted $false 0 0)
     [void](New-Combo $mc 20 126 410 @('75%', '100%', '125%', '150%', '200%') 'panel_scale')
     [void](New-Lbl $mc 'Motiv overlaye (LARP_OVERLAY_THEME, volitelné)' 450 104 8.5 $script:Col.muted $false 0 0)
@@ -1292,7 +1345,11 @@ try {
     [void](New-Btn $xc 'Smazat cache\shaders' 20 300 220 38 0 { Run-Tool 'clear-cache' } 10)
     [void](New-Btn $xc 'Otevřít složku PascalVODKA' 254 300 240 38 0 { Run-Tool 'open-folder' } 10)
     [void](New-Row $xc 20 352 840 'Zapisovat záseky do logu' 'LARP_HITCH_MS=100: zaloguje každý snímek delší než 100 ms včetně rozpisu. Pro hledání příčiny sekání.' 'hitch_log')
-    $script:txOut = New-Text $xc 20 420 840 250 '' $true
+    [void](New-Lbl $xc '5. Profil NVIDIA (jednou, vyžaduje správce): log hlásí chybějící nastavení shader heap' 20 404 10 $script:Col.text $true 0 0)
+    [void](New-Btn $xc 'Spustit configure.cmd' 20 430 220 38 0 { Run-Tool 'configure' } 10)
+    [void](New-Lbl $xc '6. Málo RAM nebo černá obrazovka při načítání? Zvětši pagefile (virtuální paměť) na SSD' 20 478 10 $script:Col.text $true 0 0)
+    [void](New-Btn $xc 'Otevřít virtuální paměť' 20 504 240 38 0 { try { Start-Process SystemPropertiesPerformance.exe } catch { Show-Msg $_.Exception.Message } } 10)
+    $script:txOut = New-Text $xc 20 556 840 118 '' $true
     $script:txOut.ReadOnly = $true
 
     # ===== CESTY =====
@@ -1701,6 +1758,7 @@ try {
                 $ve = Get-VramEnv ([int]$c.vram_gb)
                 foreach ($k in @($ve.Keys)) { $ev[$k] = $ve[$k] }
             }
+            if (([string]$c.render_scale).Trim() -and ([string]$c.render_scale).Trim() -ne 'Auto') { $ev['LARP_RENDER_SCALE'] = ([string]$c.render_scale).Trim() }
             foreach ($line in ([string]$c.extra_env -split "`r?`n")) {
                 $line = $line.Trim()
                 $ix = $line.IndexOf('=')
@@ -1786,6 +1844,12 @@ try {
                 if ($r -eq 'Yes') { Remove-Item $d -Recurse -Force -ErrorAction SilentlyContinue; $script:txOut.Text = (T 'Shader cache smazána.') }
             }
             'open-folder' { Start-Process explorer.exe $rt }
+            'configure' {
+                $cf = Join-Path $rt 'configure.cmd'
+                if (-not (Test-Path $cf)) { $script:txOut.Text = (T 'configure.cmd nenalezen ve složce PascalVODKA.'); return }
+                try { Start-Process -FilePath $env:ComSpec -ArgumentList ('/c "' + $cf + '"') -WorkingDirectory $rt; $script:txOut.Text = (T 'configure.cmd běží v samostatném okně. Potvrď výzvu správce a po skončení hru restartuj.') }
+                catch { $script:txOut.Text = $_.Exception.Message }
+            }
         }
     }
 

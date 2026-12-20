@@ -19,6 +19,12 @@ import (
 //go:embed nova.ps1
 var script []byte
 
+//go:embed logo.png
+var logoPNG []byte
+
+//go:embed icon.png
+var iconPNG []byte
+
 func msgBox(text string) {
 	u := syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW")
 	t, _ := syscall.UTF16PtrFromString(text)
@@ -41,6 +47,8 @@ func main() {
 	if !bytes.HasPrefix(data, []byte{0xEF, 0xBB, 0xBF}) { // PowerShell 5.1 potrebuje UTF-8 BOM
 		data = append([]byte{0xEF, 0xBB, 0xBF}, data...)
 	}
+	_ = os.WriteFile(filepath.Join(dir, "logo.png"), logoPNG, 0o644)
+	_ = os.WriteFile(filepath.Join(dir, "icon.png"), iconPNG, 0o644)
 	if err := os.WriteFile(path, data, 0o644); err != nil {
 		msgBox("Nelze zapsat soubor: " + err.Error())
 		return
