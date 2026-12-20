@@ -1,4 +1,4 @@
-# 🚀 NOVA LAUNCHER BY NOXX v11
+# 🚀 NOVA LAUNCHER BY NOXX 
 
 ### One Launcher. More Performance. Better GTA VI Experience.
 
