@@ -693,11 +693,11 @@ function Get-Verdict {
 }
 
 $script:presets = [ordered]@{
-    stable  = @{ n = 'Stabilní 720p'; d = '1280x720, 30 FPS. Bezpečné nastavení pro GTX 1060.'; resolution = '1280x720'; frame_rate = '30'; lighting_profile = $true; skip_pipelines = $false; low_vram = $true; light_effects = $true; safe_mode = $false; fg_mode = $false; shadows_far = $false; render_scale = '' }
-    fg60    = @{ n = 'Plynulé 60 FPS'; d = 'Render 20 FPS + frame generation 3x (nastav v F10 nebo níže).'; resolution = '1280x720'; frame_rate = '20'; lighting_profile = $true; skip_pipelines = $false; low_vram = $true; light_effects = $true; safe_mode = $false; fg_mode = $true; shadows_far = $false; render_scale = '' }
-    quality = @{ n = 'Vyvážený 1080p'; d = 'Výstup 1920x1080, render 0.5. Menší zátěž než 720p; jen s vypnutým upscalerem.'; resolution = '1920x1080'; frame_rate = '30'; lighting_profile = $true; skip_pipelines = $false; low_vram = $true; light_effects = $true; safe_mode = $false; fg_mode = $false; shadows_far = $false; render_scale = '0.5' }
+    stable  = @{ n = 'Stabilní 720p'; d = '1280x720, 30 FPS. Bezpečné nastavení pro GTX 1060.'; resolution = '1280x720'; frame_rate = '30'; lighting_profile = $true; skip_pipelines = $false; low_vram = $true; light_effects = $true; safe_mode = $false; fg_mode = $false; shadows_far = $false; render_scale = ''; adaptive_mip = $true }
+    fg60    = @{ n = 'Plynulé 60 FPS'; d = 'Render 20 FPS + frame generation 3x (nastav v F10 nebo níže).'; resolution = '1280x720'; frame_rate = '20'; lighting_profile = $true; skip_pipelines = $false; low_vram = $true; light_effects = $true; safe_mode = $false; fg_mode = $true; shadows_far = $false; render_scale = ''; adaptive_mip = $true }
+    quality = @{ n = 'Vyvážený 1080p'; d = 'Výstup 1920x1080, render 2/3 (uvnitř 720p). Méně kostičkované než 0.5; jen s vypnutým upscalerem.'; resolution = '1920x1080'; frame_rate = '30'; lighting_profile = $true; skip_pipelines = $false; low_vram = $true; light_effects = $true; safe_mode = $false; fg_mode = $false; shadows_far = $false; render_scale = '2/3'; adaptive_mip = $true }
     safe    = @{ n = 'Čistý start'; d = 'Žádné úpravy. Pro hledání potíží (jen hlavy / menu).'; resolution = '1280x720'; frame_rate = '30'; safe_mode = $true; fg_mode = $false; shadows_far = $false; render_scale = '' }
-    fps     = @{ n = 'Maximum FPS'; d = '720p, render 0.5, bez efektů a stínů v dálce + frame generation 3x (zobrazí ~3x víc snímků).'; resolution = '1280x720'; frame_rate = '20'; lighting_profile = $true; skip_pipelines = $false; low_vram = $true; light_effects = $true; safe_mode = $false; fg_mode = $true; shadows_far = $true; render_scale = '0.5' }
+    fps     = @{ n = 'Maximum FPS'; d = '720p, render 0.5, bez efektů a stínů v dálce + frame generation 3x (zobrazí ~3x víc snímků).'; resolution = '1280x720'; frame_rate = '20'; lighting_profile = $true; skip_pipelines = $false; low_vram = $true; light_effects = $true; safe_mode = $false; fg_mode = $true; shadows_far = $true; render_scale = '0.5'; adaptive_mip = $true }
 }
 
 # ---------------- UI pomocne funkce ----------------
@@ -953,7 +953,7 @@ $script:EN['Maximum FPS'] = 'Maximum FPS'
 $script:EN['720p, render 0.5, bez efektů a stínů v dálce + frame generation 3x (zobrazí ~3x víc snímků).'] = '720p, render 0.5, no effects or distant shadows + frame generation 3x (shows ~3x more frames).'
 $script:EN['Škálování vykreslování (LARP_RENDER_SCALE, jen s vypnutým upscalerem)'] = 'Render scaling (LARP_RENDER_SCALE, only with the upscaler off)'
 $script:EN['Vyvážený 1080p'] = 'Balanced 1080p'
-$script:EN['Výstup 1920x1080, render 0.5. Menší zátěž než 720p; jen s vypnutým upscalerem.'] = 'Output 1920x1080, render 0.5. Lower load than 720p; only with the upscaler off.'
+$script:EN['Výstup 1920x1080, render 2/3 (uvnitř 720p). Méně kostičkované než 0.5; jen s vypnutým upscalerem.'] = 'Output 1920x1080, render 2/3 (720p inside). Less blocky than 0.5; only with the upscaler off.'
 $script:EN['Malá virtuální paměť: kompilace pipeline pak zpomaluje nebo se zasekne. Zvětši pagefile na SSD (Opravy, krok 6).'] = 'Low virtual memory: pipeline compilation then slows down or stalls. Increase the pagefile on an SSD (Fixes, step 6).'
 $script:EN['Virtuální paměť (RAM + pagefile) min. 28 GB'] = 'Virtual memory (RAM + pagefile) min. 28 GB'
 $script:EN['6. Málo RAM nebo černá obrazovka při načítání? Zvětši pagefile (virtuální paměť) na SSD'] = '6. Low RAM or a black screen while loading? Increase the pagefile (virtual memory) on an SSD'
